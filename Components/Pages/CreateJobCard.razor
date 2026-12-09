@@ -1,0 +1,203 @@
+﻿@page "/jobcards/create"
+@rendermode InteractiveServer
+@using Microsoft.EntityFrameworkCore
+@using SpeedMeterJobCard.Data
+@using SpeedMeterJobCard.Models
+@inject IDbContextFactory<AppDbContext> DbFactory
+@inject NavigationManager Nav
+
+<PageTitle>New Job Card</PageTitle>
+
+<div class="container-fluid py-3">
+    <EditForm Model="Model" OnValidSubmit="SaveAsync" FormName="CreateJobCardForm">
+        <DataAnnotationsValidator />
+        <ValidationSummary class="alert alert-danger" />
+
+        <div class="card border-danger mb-3">
+            <div class="card-header bg-danger text-white d-flex justify-content-between align-items-center">
+                <div>
+                    <h4 class="mb-0">SPEED METER TRADING PLC — JOB CARD</h4>
+                    <small>Sub City Bole, House No. 1701/01, Addis Ababa, Ethiopia | Tel: (+251) 989 999 900</small>
+                </div>
+                <div class="text-end">
+                    <div>
+                        <strong>No:</strong>
+                        <InputText @bind-Value="Model.JobCardNumber" class="form-control form-control-sm d-inline-block w-auto" />
+                    </div>
+                    <div class="mt-1">
+                        <strong>Form:</strong>
+                        <InputText @bind-Value="Model.FormNo" class="form-control form-control-sm d-inline-block w-auto" />
+                    </div>
+                </div>
+            </div>
+
+            <div class="card-body">
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <label class="form-label fw-bold">Owner Name</label>
+                        <InputText @bind-Value="Model.OwnerName" class="form-control" />
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label fw-bold">Tel</label>
+                        <InputText @bind-Value="Model.Tel" class="form-control" />
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label fw-bold">Date</label>
+                        <InputDate @bind-Value="Model.Date" class="form-control" />
+                    </div>
+
+                    <div class="col-md-3">
+                        <label class="form-label fw-bold">Vehicle Model</label>
+                        <InputText @bind-Value="Model.VehicleModel" class="form-control" />
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label fw-bold">Type</label>
+                        <InputText @bind-Value="Model.VehicleType" class="form-control" />
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label fw-bold">Engine No.</label>
+                        <InputText @bind-Value="Model.EngineNo" class="form-control" />
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label fw-bold">Chassis No.</label>
+                        <InputText @bind-Value="Model.ChassisNo" class="form-control" />
+                    </div>
+
+                    <div class="col-md-3">
+                        <label class="form-label fw-bold">Plate No.</label>
+                        <InputText @bind-Value="Model.PlateNo" class="form-control" />
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label fw-bold">Km</label>
+                        <InputNumber @bind-Value="Model.Km" class="form-control" />
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label fw-bold">Tire No.</label>
+                        <InputText @bind-Value="Model.TireNo" class="form-control" />
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label fw-bold">Battery No.</label>
+                        <InputText @bind-Value="Model.BatteryNo" class="form-control" />
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Condition of Vehicle Checklist -->
+        <div class="card mb-3">
+            <div class="card-header bg-dark text-white d-flex justify-content-between">
+                <strong>CONDITION OF VEHICLE</strong>
+                <small>B=Broken | C=Cracked | E=Empty | D=Dented | S=Scratched | M=Missing | DM=Damage</small>
+            </div>
+            <div class="card-body">
+                <div class="row g-3">
+                    @foreach (var group in Model.ConditionItems.GroupBy(i => i.Section))
+                    {
+                        <div class="col-md-6 col-lg-4">
+                            <div class="border rounded p-2 h-100">
+                                <h6 class="fw-bold border-bottom pb-1">@group.Key</h6>
+                                @foreach (var item in group)
+                                {
+                                    <div class="d-flex justify-content-between align-items-center py-1 border-bottom small">
+                                        <div class="form-check m-0">
+                                            <InputCheckbox @bind-Value="item.Checked" class="form-check-input" />
+                                            <label class="form-check-label">@item.ItemName</label>
+                                        </div>
+                                       @*  <InputSelect @bind-Value="item.ConditionCode" class="form-select form-select-sm w-auto ms-2">
+                                            @foreach (var code in JobCardDefaults.ConditionCodes)
+                                            {
+                                                <option value="@code">@(string.IsNullOrEmpty(code) ? "-" : code)</option>
+                                            }
+                                        </InputSelect> *@
+                                    </div>
+                                }
+                            </div>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+
+        <!-- Job Order -->
+        <div class="card mb-3">
+            <div class="card-header bg-secondary text-white"><strong>JOB ORDER</strong></div>
+            <div class="card-body">
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <label class="form-label fw-bold">Description (Left)</label>
+                        <InputTextArea @bind-Value="Model.JobOrderLeft" rows="4" class="form-control" />
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label fw-bold">Description (Right)</label>
+                        <InputTextArea @bind-Value="Model.JobOrderRight" rows="4" class="form-control" />
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label fw-bold">Other</label>
+                        <InputText @bind-Value="Model.Other" class="form-control" />
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label fw-bold">Fuel Level</label>
+                        <InputText @bind-Value="Model.FuelLevel" class="form-control" placeholder="e.g. E, 1/4, 1/2, 3/4, F" />
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Signatures -->
+        <div class="card mb-3">
+            <div class="card-body">
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <label class="form-label fw-bold">Customer / Driver Name</label>
+                        <InputText @bind-Value="Model.CustomerDriverName" class="form-control" />
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label fw-bold">Customer Service Name</label>
+                        <InputText @bind-Value="Model.CustomerServiceName" class="form-control" />
+                    </div>
+                    <div class="col-12">
+                        <div class="form-check">
+                            <InputCheckbox @bind-Value="Model.TermsAccepted" class="form-check-input" />
+                            <label class="form-check-label">
+                                Customer / driver accepts terms, valuable items notice, and compound test-drive permission.
+                            </label>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <button type="submit" class="btn btn-danger px-4 me-2">Save Job Card</button>
+        <a href="/jobcards" class="btn btn-outline-secondary">Cancel</a>
+    </EditForm>
+</div>
+
+@code {
+    [SupplyParameterFromForm]
+    private JobCard Model { get; set; } = new() { ConditionItems = JobCardDefaults.CreateDefaultItems() };
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (Model.ConditionItems.Count == 0)
+        {
+            Model.ConditionItems = JobCardDefaults.CreateDefaultItems();
+        }
+
+        if (string.IsNullOrWhiteSpace(Model.JobCardNumber))
+        {
+            using var db = await DbFactory.CreateDbContextAsync();
+            var last = await db.JobCards.OrderByDescending(j => j.Id).FirstOrDefaultAsync();
+            Model.JobCardNumber = (last is not null && int.TryParse(last.JobCardNumber, out var num))
+                ? (num + 1).ToString("D7")
+                : "0002629";
+        }
+    }
+
+    private async Task SaveAsync()
+    {
+        using var db = await DbFactory.CreateDbContextAsync();
+        db.JobCards.Add(Model);
+        await db.SaveChangesAsync();
+        Nav.NavigateTo($"/jobcards/details/{Model.Id}");
+    }
+}

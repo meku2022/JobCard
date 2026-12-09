@@ -1,0 +1,115 @@
+﻿@page "/"
+@page "/jobcards"
+@rendermode InteractiveServer
+@using Microsoft.EntityFrameworkCore
+@using SpeedMeterJobCard.Data
+@using SpeedMeterJobCard.Models
+@inject IDbContextFactory<AppDbContext> DbFactory
+@inject NavigationManager Nav
+
+<PageTitle>Speed Meter Job Cards</PageTitle>
+
+<div class="container-fluid py-3">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <div>
+            <h3 class="text-danger fw-bold mb-0">SPEED METER TRADING PLC</h3>
+            <small class="text-muted">Job Card Management (Form SM-01)</small>
+        </div>
+        <a href="/jobcards/create" class="btn btn-danger">+ New Job Card</a>
+    </div>
+
+    <div class="row g-2 mb-3">
+        <div class="col-md-5">
+            <input type="text" class="form-control" placeholder="Search by Job Card No., Plate No., or Owner..."
+                   @bind="searchTerm" @bind:event="oninput" @onkeyup="LoadCardsAsync" />
+        </div>
+        <div class="col-auto">
+            <button class="btn btn-outline-secondary" @onclick="ClearSearch">Reset</button>
+        </div>
+    </div>
+
+    <div class="table-responsive">
+        <table class="table table-bordered table-hover align-middle">
+            <thead class="table-dark">
+                <tr>
+                    <th>Job Card No.</th>
+                    <th>Date</th>
+                    <th>Owner Name</th>
+                    <th>Tel</th>
+                    <th>Model / Plate</th>
+                    <th>Km</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (cards.Count == 0)
+                {
+                    <tr>
+                        <td colspan="7" class="text-center text-muted py-4">No job cards found.</td>
+                    </tr>
+                }
+                else
+                {
+                    @foreach (var card in cards)
+                    {
+                        <tr>
+                            <td class="fw-bold">@card.JobCardNumber</td>
+                            <td>@card.Date.ToString("yyyy-MM-dd")</td>
+                            <td>@card.OwnerName</td>
+                            <td>@card.Tel</td>
+                            <td>@card.VehicleModel (@card.PlateNo)</td>
+                            <td>@card.Km</td>
+                            <td>
+                                <a href="/jobcards/details/@card.Id" class="btn btn-sm btn-outline-primary me-1">View / Print</a>
+                                <button class="btn btn-sm btn-outline-danger" @onclick="() => DeleteCardAsync(card.Id)">Delete</button>
+                            </td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+@code {
+    private List<JobCard> cards = new();
+    private string searchTerm = string.Empty;
+
+    protected override async Task OnInitializedAsync() => await LoadCardsAsync();
+
+    private async Task LoadCardsAsync()
+    {
+        using var db = await DbFactory.CreateDbContextAsync();
+        var query = db.JobCards.AsQueryable();
+
+        if (!string.IsNullOrWhiteSpace(searchTerm))
+        {
+            var term = searchTerm.Trim();
+            query = query.Where(j =>
+                j.JobCardNumber.Contains(term) ||
+                j.OwnerName.Contains(term) ||
+                (j.PlateNo != null && j.PlateNo.Contains(term)) ||
+                (j.VehicleModel != null && j.VehicleModel.Contains(term)));
+        }
+
+        cards = await query.OrderByDescending(j => j.Id).ToListAsync();
+    }
+
+    private async Task ClearSearch()
+    {
+        searchTerm = string.Empty;
+        await LoadCardsAsync();
+    }
+
+    private async Task DeleteCardAsync(int id)
+    {
+        using var db = await DbFactory.CreateDbContextAsync();
+        var card = await db.JobCards.FindAsync(id);
+        if (card is not null)
+        {
+            db.JobCards.Remove(card);
+            await db.SaveChangesAsync();
+            await LoadCardsAsync();
+        }
+    }
+}

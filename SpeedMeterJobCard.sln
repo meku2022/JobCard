@@ -1,0 +1,25 @@
+﻿
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+VisualStudioVersion = 17.14.37710.0 d17.14
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SpeedMeterJobCard", "SpeedMeterJobCard.csproj", "{7C6D2F4D-F593-4BE1-B905-60BFC4B3D02F}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{7C6D2F4D-F593-4BE1-B905-60BFC4B3D02F}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{7C6D2F4D-F593-4BE1-B905-60BFC4B3D02F}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{7C6D2F4D-F593-4BE1-B905-60BFC4B3D02F}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{7C6D2F4D-F593-4BE1-B905-60BFC4B3D02F}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+	GlobalSection(ExtensibilityGlobals) = postSolution
+		SolutionGuid = {12438E2F-A5DD-4A7A-B7C1-291F1531C653}
+	EndGlobalSection
+EndGlobal

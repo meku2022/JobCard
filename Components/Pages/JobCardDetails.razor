@@ -1,0 +1,118 @@
+﻿@page "/jobcards/details/{Id:int}"
+@using Microsoft.EntityFrameworkCore
+@using SpeedMeterJobCard.Data
+@using SpeedMeterJobCard.Models
+@inject IDbContextFactory<AppDbContext> DbFactory
+@inject IJSRuntime JS
+
+<PageTitle>Job Card Details</PageTitle>
+
+<style>
+    @@media print {
+        .no-print, .sidebar, .top-row { display: none !important; }
+        body { font-size: 12px; }
+    }
+</style>
+
+@if (card is null)
+{
+    <p class="p-4">Loading...</p>
+}
+else
+{
+    <div class="container py-3">
+        <div class="d-flex justify-content-between mb-3 no-print">
+            <a href="/jobcards" class="btn btn-outline-secondary">&larr; Back to List</a>
+            <div>
+                <button class="btn btn-dark me-2" @onclick="PrintAsync">Print Job Card</button>
+                <a href="/jobcards/create" class="btn btn-danger">+ New Job Card</a>
+            </div>
+        </div>
+
+        <div class="border border-dark p-3">
+            <div class="d-flex justify-content-between border-bottom border-dark pb-2 mb-3">
+                <div>
+                    <h4 class="text-danger fw-bold mb-0">SPEED METER TRADING PLC</h4>
+                    <small>Sub City Bole, House No. 1701/01, Addis Ababa, Ethiopia | Tel: (+251) 989 999 900</small>
+                </div>
+                <div class="text-end">
+                    <div><strong>No:</strong> @card.JobCardNumber</div>
+                    <div><strong>Form:</strong> @card.FormNo | <strong>Date:</strong> @card.Date.ToString("yyyy-MM-dd")</div>
+                </div>
+            </div>
+
+            <div class="row mb-3">
+                <div class="col-md-6"><strong>Owner Name:</strong> @card.OwnerName</div>
+                <div class="col-md-3"><strong>Tel:</strong> @card.Tel</div>
+                <div class="col-md-3"><strong>Plate No.:</strong> @card.PlateNo</div>
+                <div class="col-md-3"><strong>Model:</strong> @card.VehicleModel</div>
+                <div class="col-md-3"><strong>Type:</strong> @card.VehicleType</div>
+                <div class="col-md-3"><strong>Engine No.:</strong> @card.EngineNo</div>
+                <div class="col-md-3"><strong>Chassis No.:</strong> @card.ChassisNo</div>
+                <div class="col-md-3"><strong>Km:</strong> @card.Km</div>
+                <div class="col-md-3"><strong>Tire No.:</strong> @card.TireNo</div>
+                <div class="col-md-3"><strong>Battery No.:</strong> @card.BatteryNo</div>
+                <div class="col-md-3"><strong>Fuel Level:</strong> @card.FuelLevel</div>
+            </div>
+
+            <h6 class="fw-bold bg-light border p-1">CONDITION OF VEHICLE (MARKED / CHECKED)</h6>
+            <table class="table table-sm table-bordered mb-3">
+                <thead>
+                    <tr>
+                        <th>Section</th>
+                        <th>Item</th>
+                        <th>Checked</th>
+                        <th>Code</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var item in card.ConditionItems.Where(c => c.Checked || !string.IsNullOrEmpty(c.ConditionCode)))
+                    {
+                        <tr>
+                            <td>@item.Section</td>
+                            <td>@item.ItemName</td>
+                            <td>@(item.Checked ? "Yes" : "No")</td>
+                            <td><strong>@item.ConditionCode</strong></td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+
+            <h6 class="fw-bold bg-light border p-1">JOB ORDER</h6>
+            <div class="row mb-3">
+                <div class="col-md-6 border-end">
+                    <pre class="mb-0" style="white-space: pre-wrap;">@card.JobOrderLeft</pre>
+                </div>
+                <div class="col-md-6">
+                    <pre class="mb-0" style="white-space: pre-wrap;">@card.JobOrderRight</pre>
+                </div>
+            </div>
+
+            <div class="row pt-3 border-top">
+                <div class="col-md-6">
+                    <strong>Customer / Driver Name:</strong> @card.CustomerDriverName<br />
+                    <strong>Sign:</strong> ___________________________
+                </div>
+                <div class="col-md-6">
+                    <strong>Customer Service Name:</strong> @card.CustomerServiceName<br />
+                    <strong>Sign:</strong> ___________________________
+                </div>
+            </div>
+        </div>
+    </div>
+}
+
+@code {
+    [Parameter] public int Id { get; set; }
+    private JobCard? card;
+
+    protected override async Task OnInitializedAsync()
+    {
+        using var db = await DbFactory.CreateDbContextAsync();
+        card = await db.JobCards
+            .Include(j => j.ConditionItems)
+            .FirstOrDefaultAsync(j => j.Id == Id);
+    }
+
+    private async Task PrintAsync() => await JS.InvokeVoidAsync("window.print");
+}
