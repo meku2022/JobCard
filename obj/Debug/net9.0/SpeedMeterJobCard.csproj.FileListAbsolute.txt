@@ -218,3 +218,4 @@ D:\SpeedMeterJobCard\SpeedMeterJobCard\obj\Debug\net9.0\SpeedMeterJobCard.pdb
 D:\SpeedMeterJobCard\SpeedMeterJobCard\obj\Debug\net9.0\SpeedMeterJobCard.genruntimeconfig.cache
 D:\SpeedMeterJobCard\SpeedMeterJobCard\obj\Debug\net9.0\ref\SpeedMeterJobCard.dll
 D:\SpeedMeterJobCard\SpeedMeterJobCard\obj\Debug\net9.0\compressed\amtfkouphx-l8rsb6dlio.gz
+D:\SpeedMeterJobCard\SpeedMeterJobCard\obj\Debug\net9.0\SpeedMeterJobCard.sourcelink.json

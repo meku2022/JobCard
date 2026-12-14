@@ -15,7 +15,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("SpeedMeterJobCard")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+5b583b5a68a6b9c8ec0f60121bc8f96ea6f0c680")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+2d5f068fa45a8057e59903eb28598565a6a9c2de")]
 [assembly: System.Reflection.AssemblyProductAttribute("SpeedMeterJobCard")]
 [assembly: System.Reflection.AssemblyTitleAttribute("SpeedMeterJobCard")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]
