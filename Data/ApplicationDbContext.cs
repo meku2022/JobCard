@@ -31,5 +31,10 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             entity.Property(e => e.ItemName).HasMaxLength(120).IsRequired();
             entity.Property(e => e.ConditionCode).HasMaxLength(10);
         });
+        modelBuilder.Entity<JobCardPhoto>()
+    .HasOne(p => p.JobCard)
+    .WithMany(j => j.Photos)
+    .HasForeignKey(p => p.JobCardId)
+    .OnDelete(DeleteBehavior.Cascade);
     }
 }

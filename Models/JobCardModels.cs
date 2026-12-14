@@ -4,8 +4,11 @@ namespace SpeedMeterJobCard.Models;
 
 public class JobCard
 {
+    public string? DiagramNotes { get; set; }
     public int Id { get; set; }
-
+    public byte[]? MarkedDiagramPng { get; set; }
+    public List<JobCardPhoto> Photos { get; set; } = [];
+    public string? MarkedDiagramContentType { get; set; }
     [Required(ErrorMessage = "Job Card Number is required.")]
     public string JobCardNumber { get; set; } = string.Empty;
 

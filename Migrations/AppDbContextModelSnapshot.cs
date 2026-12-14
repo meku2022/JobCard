@@ -51,6 +51,9 @@ namespace SpeedMeterJobCard.Migrations
                     b.Property<DateTime>("Date")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<string>("DiagramNotes")
+                        .HasColumnType("text");
+
                     b.Property<string>("EngineNo")
                         .HasColumnType("text");
 
@@ -78,6 +81,12 @@ namespace SpeedMeterJobCard.Migrations
 
                     b.Property<int?>("Km")
                         .HasColumnType("integer");
+
+                    b.Property<string>("MarkedDiagramContentType")
+                        .HasColumnType("text");
+
+                    b.Property<byte[]>("MarkedDiagramPng")
+                        .HasColumnType("bytea");
 
                     b.Property<string>("Other")
                         .HasColumnType("text");
@@ -125,6 +134,46 @@ namespace SpeedMeterJobCard.Migrations
                     b.ToTable("JobCards");
                 });
 
+            modelBuilder.Entity("SpeedMeterJobCard.Models.JobCardPhoto", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Caption")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)");
+
+                    b.Property<string>("ContentType")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<byte[]>("Data")
+                        .IsRequired()
+                        .HasColumnType("bytea");
+
+                    b.Property<string>("FileName")
+                        .IsRequired()
+                        .HasMaxLength(260)
+                        .HasColumnType("character varying(260)");
+
+                    b.Property<int>("JobCardId")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("UploadedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("JobCardId");
+
+                    b.ToTable("JobCardPhoto");
+                });
+
             modelBuilder.Entity("SpeedMeterJobCard.Models.VehicleConditionItem", b =>
                 {
                     b.Property<int>("Id")
@@ -160,6 +209,17 @@ namespace SpeedMeterJobCard.Migrations
                     b.ToTable("VehicleConditionItems");
                 });
 
+            modelBuilder.Entity("SpeedMeterJobCard.Models.JobCardPhoto", b =>
+                {
+                    b.HasOne("SpeedMeterJobCard.Models.JobCard", "JobCard")
+                        .WithMany("Photos")
+                        .HasForeignKey("JobCardId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("JobCard");
+                });
+
             modelBuilder.Entity("SpeedMeterJobCard.Models.VehicleConditionItem", b =>
                 {
                     b.HasOne("SpeedMeterJobCard.Models.JobCard", null)
@@ -172,6 +232,8 @@ namespace SpeedMeterJobCard.Migrations
             modelBuilder.Entity("SpeedMeterJobCard.Models.JobCard", b =>
                 {
                     b.Navigation("ConditionItems");
+
+                    b.Navigation("Photos");
                 });
 #pragma warning restore 612, 618
         }

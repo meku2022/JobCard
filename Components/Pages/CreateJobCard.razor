@@ -1,12 +1,15 @@
 ﻿@page "/job-card/create"
 @rendermode InteractiveServer
+@using System.IO
+@using Microsoft.AspNetCore.Components.Forms
 @using Microsoft.EntityFrameworkCore
 @using SpeedMeterJobCard.Data
 @using SpeedMeterJobCard.Models
+@using SpeedMeterJobCard.Services
 @inject IDbContextFactory<AppDbContext> DbFactory
 @inject IJSRuntime JS
-@using SpeedMeterJobCard.Services
 @inject JobCardEmailService EmailService
+
 <PageTitle>Speed Meter Trading PLC - Job Card (Form SM-01)</PageTitle>
 
 <div class="container my-4">
@@ -49,6 +52,7 @@
                         <tbody>
                             @foreach (var result in searchResults)
                             {
+                                var itemId = result.Id;
                                 <tr>
                                     <td class="fw-semibold">@result.JobCardNumber</td>
                                     <td>@result.Date.ToString("yyyy-MM-dd")</td>
@@ -58,7 +62,7 @@
                                     <td>
                                         <button type="button"
                                                 class="btn btn-sm btn-outline-primary w-100"
-                                                @onclick="() => LoadSavedJobCardAsync(result.Id)">
+                                                @onclick="() => LoadSavedJobCardAsync(itemId)">
                                             Open
                                         </button>
                                     </td>
@@ -177,7 +181,7 @@
                     </small>
                 </div>
 
-                <div class="row g-3 mb-4">
+                <div class="row g-3 mb-4 condition-grid">
                     @foreach (var sectionGroup in jobCard.ConditionItems.GroupBy(i => i.Section))
                     {
                         <div class="col-md-6 col-lg-4">
@@ -188,22 +192,41 @@
                                 <div class="card-body p-2">
                                     <table class="table table-sm table-borderless align-middle mb-0">
                                         <tbody>
-                                            @foreach (var item in sectionGroup)
-                                            {
-                                                <tr>
-                                                    <td style="width: 32px;">
-                                                        <InputCheckbox class="form-check-input" @bind-Value="item.Checked" />
-                                                    </td>
-                                                    <td class="small">@item.ItemName</td>
-                                                    <td style="width: 92px;">
-                                                        <select class="form-select form-select-sm" @bind="item.ConditionCode">
-                                                            @foreach (var code in JobCardDefaults.ConditionCodes)
-                                                            {
-                                                                <option value="<Component />">@(string.IsNullOrEmpty(code) ? "-" : code)</option>
-                                                            }
-                                                        </select>
-                                                    </td>
-                                                </tr>
+                                          @foreach (var item in sectionGroup)
+{
+    var currentItem = item;
+    <tr>
+        <td style="width: 32px;">
+            <input type="checkbox"
+                   class="form-check-input"
+                   checked="@currentItem.Checked"
+                   @onchange="e => OnConditionCheckedChanged(currentItem, e.Value is bool b && b)" />
+        </td>
+        <td class="small">@currentItem.ItemName</td>
+        <td style="width: 92px;">
+            @if (currentItem.Checked)
+            {
+               @*  <select class="form-select form-select-sm" @bind="currentItem.ConditionCode">
+                    @foreach (var code in JobCardDefaults.ConditionCodes)
+                    {
+                        <option value="@code">@(string.IsNullOrEmpty(code) ? "-" : code)</option>
+                    }
+                </select> *@
+            }
+        </td>
+        <td class="no-print" style="width: 34px;">
+            @if (currentItem.Checked)
+            {
+                <button type="button"
+                        class="btn btn-sm btn-outline-primary py-0 px-1"
+                        title="Capture damage photo for @currentItem.ItemName"
+                        @onclick="() => TriggerDamagePhotoInput(currentItem)">
+                    📷
+                </button>
+            }
+        </td>
+    </tr>
+}
                                             }
                                         </tbody>
                                     </table>
@@ -246,6 +269,57 @@
                         <InputText class="form-control" @bind-Value="jobCard.Other" />
                     </div>
                 </div>
+
+                <!-- Car & Damage Pictures -->
+                <h5 class="border-bottom pb-2 mb-3 text-dark">Car &amp; Damage Pictures</h5>
+                <div class="row g-3 mb-3 no-print">
+                    <div class="col-md-5">
+                        <label class="form-label fw-semibold">Take / Select Picture of Damaged Area (max 5 MB each)</label>
+                        <InputFile id="damagePhotoInput"
+                                   class="form-control"
+                                   accept="image/*"
+                                   capture="environment"
+                                   multiple
+                                   OnChange="HandlePhotosSelectedAsync" />
+                    </div>
+                    <div class="col-md-5">
+                        <label class="form-label fw-semibold">Damaged Area / Code Note (Optional)</label>
+                        <input type="text"
+                               class="form-control"
+                               placeholder="e.g. Clutch Oil Cap (B), Front Bumper (D)"
+                               @bind="newPhotoCaption" />
+                    </div>
+                </div>
+
+                @if (jobCard.Photos.Count > 0)
+                {
+                    <div class="row g-2 mb-4">
+                        @foreach (var photo in jobCard.Photos)
+                        {
+                            var currentPhoto = photo;
+                            <div class="col-6 col-md-3">
+                                <div class="card h-100 border">
+                                    <img src="@GetPhotoDataUrl(currentPhoto)"
+                                         alt="@currentPhoto.FileName"
+                                         class="card-img-top"
+                                         style="height: 120px; object-fit: cover;" />
+                                    <div class="card-body p-2 d-flex justify-content-between align-items-start gap-1">
+                                        <div class="small text-break">
+                                            <div class="fw-semibold">
+                                                @(string.IsNullOrWhiteSpace(currentPhoto.Caption) ? currentPhoto.FileName : currentPhoto.Caption)
+                                            </div>
+                                        </div>
+                                        <button type="button"
+                                                class="btn btn-sm btn-outline-danger py-0 px-1 no-print"
+                                                @onclick="() => RemovePhoto(currentPhoto)">
+                                            &times;
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        }
+                    </div>
+                }
 
                 <!-- Warranty Tracking -->
                 <h5 class="border-bottom pb-2 mb-3 text-dark">Warranty Information</h5>
@@ -295,43 +369,59 @@
                     </div>
                 </div>
 
-                <!-- Action Buttons (Hidden when printing) -->
-                <div class="d-flex justify-content-end gap-2 no-print">
-                    <button type="button" class="btn btn-outline-secondary" @onclick="StartNewJobCard">
-                        New / Clear Form
-                    </button>
-                    <button type="button" class="btn btn-outline-dark" @onclick="PrintFormAsync">
-                        Print Saved Record
-                    </button>
-                    <button type="submit" class="btn btn-primary px-4" disabled="@isSaving">
-                        @(isSaving ? "Saving..." : (jobCard.Id > 0 ? "Update Job Card" : "Save Job Card"))
-                    </button>
-                    <!-- Email & Action Buttons (Hidden when printing) -->
-                    <div class="row g-2 align-items-center justify-content-between no-print mt-3">
-                        <div class="col-md-5 d-flex gap-2">
-                            <input type="email"
-                                   class="form-control"
-                                   placeholder="Recipient email (e.g. customer@example.com)"
-                                   @bind="recipientEmail" />
-                            <button type="button"
-                                    class="btn btn-outline-primary text-nowrap"
-                                    @onclick="SendJobCardEmailAsync"
-                                    disabled="@isSendingEmail">
-                                @(isSendingEmail ? "Sending..." : "Send Email")
-                            </button>
+                <!-- Print-Only Signature Boxes -->
+                <div class="print-only mt-2">
+                    <div class="row g-2">
+                        <div class="col-6">
+                            <div class="signature-box">
+                                <div class="small">
+                                    <strong>Customer / Driver Name:</strong> @jobCard.CustomerDriverName
+                                </div>
+                                <div class="signature-line d-flex justify-content-between">
+                                    <span>Customer / Driver Signature</span>
+                                    <span>Date: ____/____/20____</span>
+                                </div>
+                            </div>
                         </div>
+                        <div class="col-6">
+                            <div class="signature-box">
+                                <div class="small">
+                                    <strong>Customer Service Name:</strong> @jobCard.CustomerServiceName
+                                </div>
+                                <div class="signature-line d-flex justify-content-between">
+                                    <span>Customer Service Signature &amp; Stamp</span>
+                                    <span>Date: ____/____/20____</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
 
-                        <div class="col-md-auto d-flex justify-content-end gap-2">
-                            <button type="button" class="btn btn-outline-secondary" @onclick="StartNewJobCard">
-                                New / Clear Form
-                            </button>
-                            <button type="button" class="btn btn-outline-dark" @onclick="PrintFormAsync">
-                                Print Saved Record
-                            </button>
-                            <button type="submit" class="btn btn-primary px-4" disabled="@isSaving">
-                                @(isSaving ? "Saving..." : (jobCard.Id > 0 ? "Update Job Card" : "Save Job Card"))
-                            </button>
-                        </div>
+                <!-- Email & Action Buttons (Hidden when printing) -->
+                <div class="row g-2 align-items-center justify-content-between no-print mt-3">
+                    <div class="col-md-5 d-flex gap-2">
+                        <input type="email"
+                               class="form-control"
+                               placeholder="Recipient email (e.g. customer@example.com)"
+                               @bind="recipientEmail" />
+                        <button type="button"
+                                class="btn btn-outline-primary text-nowrap"
+                                @onclick="SendJobCardEmailAsync"
+                                disabled="@isSendingEmail">
+                            @(isSendingEmail ? "Sending..." : "Send Email")
+                        </button>
+                    </div>
+
+                    <div class="col-md-auto d-flex justify-content-end gap-2">
+                        <button type="button" class="btn btn-outline-secondary" @onclick="StartNewJobCard">
+                            New / Clear Form
+                        </button>
+                        <button type="button" class="btn btn-outline-dark" @onclick="PrintFormAsync">
+                            Print Saved Record
+                        </button>
+                        <button type="submit" class="btn btn-primary px-4" disabled="@isSaving">
+                            @(isSaving ? "Saving..." : (jobCard.Id > 0 ? "Update Job Card" : "Save Job Card"))
+                        </button>
                     </div>
                 </div>
             </EditForm>
@@ -340,14 +430,19 @@
 </div>
 
 @code {
+    private const long MaxPhotoBytes = 5 * 1024 * 1024;
+
     private JobCard jobCard = CreateNewJobCard();
     private List<JobCard> searchResults = [];
     private string searchTerm = string.Empty;
+    private string recipientEmail = string.Empty;
+    private string newPhotoCaption = string.Empty;
     private string? statusMessage;
     private bool isError;
     private bool isSaving;
     private bool isSearching;
     private bool hasSearched;
+    private bool isSendingEmail;
 
     private static JobCard CreateNewJobCard()
     {
@@ -355,10 +450,28 @@
         {
             FormNo = "SM-01",
             Date = DateTime.Today,
-            ConditionItems = JobCardDefaults.CreateDefaultItems()
+            ConditionItems = JobCardDefaults.CreateDefaultItems(),
+            Photos = []
         };
     }
+    // private void OnConditionCheckedChanged(VehicleConditionItem item, bool isChecked)
+    // {
+    //     item.Checked = isChecked;
+    //     if (!isChecked)
+    //     {
+    //         item.ConditionCode = string.Empty;
+    //     }
+    // }
 
+    private void TriggerDamagePhotoInput(VehicleConditionItem item)
+    {
+        var codeLabel = string.IsNullOrWhiteSpace(item.ConditionCode)
+            ? "Damage"
+            : item.ConditionCode;
+
+        newPhotoCaption = $"{item.ItemName} ({codeLabel})";
+        _ = JS.InvokeVoidAsync("eval", "document.getElementById('damagePhotoInput')?.click()");
+    }
     private void ClearStatusMessage()
     {
         statusMessage = null;
@@ -367,8 +480,69 @@
     private void StartNewJobCard()
     {
         jobCard = CreateNewJobCard();
+        newPhotoCaption = string.Empty;
         statusMessage = null;
         isError = false;
+    }
+
+    private void OnConditionCheckedChanged(VehicleConditionItem item, bool isChecked)
+    {
+        item.Checked = isChecked;
+        if (!isChecked)
+        {
+            item.ConditionCode = string.Empty;
+        }
+    }
+
+    private async Task PrepareDamagePhotoForItem(VehicleConditionItem item)
+    {
+        var codeLabel = string.IsNullOrWhiteSpace(item.ConditionCode)
+            ? "Damage"
+            : item.ConditionCode;
+
+        newPhotoCaption = $"{item.ItemName} ({codeLabel})";
+        await JS.InvokeVoidAsync("eval", "document.getElementById('damagePhotoInput')?.click()");
+    }
+
+    private async Task HandlePhotosSelectedAsync(InputFileChangeEventArgs e)
+    {
+        statusMessage = null;
+        isError = false;
+
+        foreach (var file in e.GetMultipleFiles(maximumFileCount: 10))
+        {
+            if (file.Size > MaxPhotoBytes)
+            {
+                isError = true;
+                statusMessage = $"'{file.Name}' exceeds the 5 MB limit and was skipped.";
+                continue;
+            }
+
+            using var readStream = file.OpenReadStream(MaxPhotoBytes);
+            using var memoryStream = new MemoryStream();
+            await readStream.CopyToAsync(memoryStream);
+
+            jobCard.Photos.Add(new JobCardPhoto
+            {
+                FileName = file.Name,
+                ContentType = string.IsNullOrWhiteSpace(file.ContentType) ? "image/jpeg" : file.ContentType,
+                Caption = newPhotoCaption.Trim(),
+                Data = memoryStream.ToArray(),
+                UploadedAt = DateTime.UtcNow
+            });
+        }
+
+        newPhotoCaption = string.Empty;
+    }
+
+    private void RemovePhoto(JobCardPhoto photo)
+    {
+        jobCard.Photos.Remove(photo);
+    }
+
+    private static string GetPhotoDataUrl(JobCardPhoto photo)
+    {
+        return $"data:{photo.ContentType};base64,{Convert.ToBase64String(photo.Data)}";
     }
 
     private static DateTime ToUtc(DateTime value)
@@ -377,8 +551,6 @@
             ? value
             : DateTime.SpecifyKind(value.Date, DateTimeKind.Utc);
     }
-    private string recipientEmail = string.Empty;
-    private bool isSendingEmail;
 
     private async Task SendJobCardEmailAsync()
     {
@@ -415,6 +587,7 @@
             isSendingEmail = false;
         }
     }
+
     private async Task SaveJobCardAsync()
     {
         isSaving = true;
@@ -442,7 +615,6 @@
 
             await db.SaveChangesAsync();
 
-            // Keep the saved record loaded on screen so it can be printed immediately
             statusMessage = $"Job Card '{jobCard.JobCardNumber}' saved to PostgreSQL. Click 'Print Saved Record' to print.";
         }
         catch (DbUpdateException ex)
@@ -509,6 +681,7 @@
             await using var db = await DbFactory.CreateDbContextAsync();
             var loaded = await db.JobCards
                 .Include(j => j.ConditionItems)
+                .Include(j => j.Photos)
                 .FirstOrDefaultAsync(j => j.Id == id);
 
             if (loaded is not null)
